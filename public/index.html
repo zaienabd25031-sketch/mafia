@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدينة المافيا 🕵️‍♂️</title>
+    <style>
+        /* نظام الـ 12 ثيم باستخدام CSS Variables */
+        :root {
+            --bg-color: #1a1a2e; --box-bg: #16213e; --text-color: #ffffff; --primary: #e94560; --secondary: #0f3460;
+        }
+        [data-theme="light"] { --bg-color: #f4f4f9; --box-bg: #ffffff; --text-color: #333333; --primary: #ff4757; --secondary: #dfe4ea; }
+        [data-theme="blood"] { --bg-color: #2b0000; --box-bg: #4a0000; --text-color: #ffcccc; --primary: #ff0000; --secondary: #1a0000; }
+        [data-theme="matrix"] { --bg-color: #000000; --box-bg: #001a00; --text-color: #00ff00; --primary: #00cc00; --secondary: #003300; }
+        [data-theme="ocean"] { --bg-color: #001f3f; --box-bg: #003366; --text-color: #e6f7ff; --primary: #0074D9; --secondary: #001a33; }
+        [data-theme="gold"] { --bg-color: #1a1800; --box-bg: #332f00; --text-color: #ffe600; --primary: #ffcc00; --secondary: #000000; }
+        [data-theme="neon"] { --bg-color: #120458; --box-bg: #2a0a6b; --text-color: #ff00e6; --primary: #00e5ff; --secondary: #0b0033; }
+        [data-theme="forest"] { --bg-color: #002b12; --box-bg: #004d22; --text-color: #e6ffe6; --primary: #2ecc71; --secondary: #001a0b; }
+        [data-theme="cyber"] { --bg-color: #2b2b4d; --box-bg: #3a3a6b; --text-color: #00ffff; --primary: #ff007f; --secondary: #1a1a33; }
+        [data-theme="retro"] { --bg-color: #4a2b00; --box-bg: #6b3e00; --text-color: #ffcc99; --primary: #ff6600; --secondary: #2b1a00; }
+        [data-theme="sunset"] { --bg-color: #33001a; --box-bg: #4d0026; --text-color: #ffb3b3; --primary: #ff3333; --secondary: #1a000d; }
+        [data-theme="desert"] { --bg-color: #4d3319; --box-bg: #664422; --text-color: #ffe6cc; --primary: #cc6600; --secondary: #332211; }
+
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-color); color: var(--text-color); transition: 0.5s; text-align: center; margin: 0; padding: 10px; }
+        .container { max-width: 800px; margin: 20px auto; background: var(--box-bg); padding: 20px; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.5); border: 2px solid var(--primary); }
+        
+        .header-btns { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        button { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; margin: 5px; }
+        button:hover { opacity: 0.8; transform: scale(1.05); }
+        input, select { padding: 12px; width: 80%; margin: 10px; border-radius: 8px; border: 1px solid var(--primary); background: var(--secondary); color: var(--text-color); }
+        
+        .hidden { display: none; }
+        
+        /* تصميم قائمة اللاعبين ونظام الصوت */
+        .player-list { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .player-card { display: flex; justify-content: space-between; align-items: center; background: var(--secondary); padding: 10px 20px; border-radius: 10px; border-right: 5px solid var(--primary); }
+        .mute-btn { background: #555; padding: 5px 15px; font-size: 14px; }
+        .mute-btn.muted { background: #e74c3c; }
+
+        /* النوافذ المنبثقة (Modals) */
+        .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--box-bg); padding: 30px; border: 2px solid var(--primary); border-radius: 15px; z-index: 1000; width: 80%; max-width: 400px; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 999; }
+        
+        .role-display { font-size: 30px; font-weight: bold; color: var(--primary); margin: 20px 0; text-shadow: 0 0 10px var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div class="header-btns">
+        <button onclick="openModal('rulesModal')">📜 القواعد</button>
+        <button onclick="openModal('themesModal')">🎨 الثيمات</button>
+        <button onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
+    </div>
+
+    <div class="container">
+        <h1>🕵️‍♂️ مدينة المافيا</h1>
+
+        <div id="loginScreen">
+            <h3>أدخل بياناتك للبدء</h3>
+            <input type="text" id="playerName" placeholder="اسمك باللعبة">
+            <input type="text" id="roomCode" placeholder="رقم الغرفة (مثال: 111)">
+            <button onclick="joinGame()" style="width: 85%; padding: 15px; font-size: 18px;">ادخل الغرفة والعب</button>
+        </div>
+
+        <div id="gameScreen" class="hidden">
+            <h3>الغرفة: <span id="displayRoom"></span></h3>
+            <div id="myRoleArea" class="hidden">
+                <h2>دورك هو:</h2>
+                <div class="role-display" id="myRoleText"></div>
+                <p id="phaseText">الآن وقت: الانتظار</p>
+            </div>
+            
+            <button onclick="startGame()" id="startBtn" style="width: 100%; margin-top: 15px;">ابدأ اللعبة 🚀</button>
+            
+            <h3 style="margin-top: 30px;">اللاعبون (ونظام الصوت 🎤):</h3>
+            <div class="player-list" id="playersList"></div>
+            
+            <div id="audioContainer" class="hidden"></div>
+        </div>
+    </div>
+
+    <div class="overlay hidden" id="overlay" onclick="closeModals()"></div>
+    
+    <div class="modal hidden" id="rulesModal">
+        <h2>📜 قواعد اللعبة</h2>
+        <p>المافيا: تقتل بالليل.</p>
+        <p>الطبيب: ينقذ شخص بالليل.</p>
+        <p>المحقق: يكشف هوية شخص بالليل.</p>
+        <p>المواطنون: يصوتون بالنهار لإعدام المافيا.</p>
+        <button onclick="closeModals()">إغلاق</button>
+    </div>
+
+    <div class="modal hidden" id="themesModal">
+        <h2>🎨 اختر ثيم اللعبة (12 ثيم)</h2>
+        <select id="themeSelect" onchange="changeTheme()">
+            <option value="default">الأساسي (مظلم)</option><option value="light">مضيء</option>
+            <option value="blood">دموي (مافيا)</option><option value="matrix">ماتريكس</option>
+            <option value="ocean">محيط</option><option value="gold">ذهبي</option>
+            <option value="neon">نيون</option><option value="forest">غابة</option>
+            <option value="cyber">سايبر بانك</option><option value="retro">ريترو كلاسيك</option>
+            <option value="sunset">غروب الشمس</option><option value="desert">صحراء</option>
+        </select>
+        <button onclick="closeModals()">تطبيق</button>
+    </div>
+
+    <div class="modal hidden" id="settingsModal">
+        <h2>⚙️ الإعدادات</h2>
+        <button id="micBtn" onclick="toggleMic()">🎤 المايك: شغال</button>
+        <button onclick="closeModals()">إغلاق</button>
+    </div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    let myName = '', myRoom = '', myId = '';
+    
+    // WebRTC Variables للاتصال الصوتي
+    let localStream;
+    let peerConnections = {}; 
+    const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+    socket.on('connect', () => { myId = socket.id; });
+
+    // 1. نظام الثيمات والنوافذ
+    function changeTheme() {
+        document.documentElement.setAttribute('data-theme', document.getElementById('themeSelect').value);
+    }
+    function openModal(id) { document.getElementById('overlay').classList.remove('hidden'); document.getElementById(id).classList.remove('hidden'); }
+    function closeModals() { document.querySelectorAll('.modal, .overlay').forEach(el => el.classList.add('hidden')); }
+
+    // 2. دخول اللعبة وتشغيل المايك
+    async function joinGame() {
+        myName = document.getElementById('playerName').value;
+        myRoom = document.getElementById('roomCode').value;
+        if(!myName || !myRoom) return alert('اكتب اسمك ورمز الغرفة!');
+
+        try {
+            // طلب إذن المايكروفون
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            
+            socket.emit('joinRoom', { playerName: myName, roomCode: myRoom });
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('displayRoom').innerText = myRoom;
+        } catch (err) {
+            alert('يجب السماح باستخدام المايكروفون للعب!');
+        }
+    }
+
+    // 3. تحديث قائمة اللاعبين وإعداد الصوت
+    socket.on('updatePlayers', (players) => {
+        const list = document.getElementById('playersList');
+        list.innerHTML = '';
+        
+        players.forEach(p => {
+            let isMe = p.id === myId;
+            let muteBtn = isMe ? '' : `<button class="mute-btn" id="mute-${p.id}" onclick="toggleMutePlayer('${p.id}')">🔊 كتم</button>`;
+            
+            list.innerHTML += `
+                <div class="player-card">
+                    <span>${p.name} ${isMe ? '(أنت)' : ''}</span>
+                    ${muteBtn}
+                </div>
+            `;
+
+            // الاتصال الصوتي مع اللاعبين الجدد
+            if(!isMe && !peerConnections[p.id]) {
+                createPeerConnection(p.id, true);
+            }
+        });
+    });
+
+    // 4. نظام اللعبة (توزيع الأدوار)
+    function startGame() { socket.emit('startGame', myRoom); }
+
+    socket.on('assignRole', (data) => {
+        document.getElementById('startBtn').classList.add('hidden');
+        document.getElementById('myRoleArea').classList.remove('hidden');
+        document.getElementById('myRoleText').innerText = data.role;
+        document.getElementById('phaseText').innerText = data.phase === 'night' ? '🌙 الليل خيّم على المدينة.. المافيا تستيقظ' : '☀️ طلع الصباح..';
+    });
+
+    // ==========================================
+    // 🎤 نظام WebRTC المعقد (الصوت الفردي)
+    // ==========================================
+    function createPeerConnection(targetId, isCaller) {
+        const pc = new RTCPeerConnection(rtcConfig);
+        peerConnections[targetId] = pc;
+
+        // إرسال الصوت الخاص بي
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+        // استقبال صوت اللاعب الآخر
+        pc.ontrack = (event) => {
+            let audioEl = document.getElementById(`audio-${targetId}`);
+            if(!audioEl) {
+                audioEl = document.createElement('audio');
+                audioEl.id = `audio-${targetId}`;
+                audioEl.autoplay = true;
+                document.getElementById('audioContainer').appendChild(audioEl);
+            }
+            audioEl.srcObject = event.streams[0];
+        };
+
+        pc.onicecandidate = (event) => {
+            if(event.candidate) socket.emit('ice-candidate', { target: targetId, candidate: event.candidate });
+        };
+
+        if(isCaller) {
+            pc.createOffer().then(offer => {
+                pc.setLocalDescription(offer);
+                socket.emit('voice-offer', { target: targetId, sdp: offer });
+            });
+        }
+        return pc;
+    }
+
+    socket.on('voice-offer', async (data) => {
+        const pc = createPeerConnection(data.caller, false);
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('voice-answer', { target: data.caller, sdp: answer });
+    });
+
+    socket.on('voice-answer', async (data) => {
+        await peerConnections[data.answerer].setRemoteDescription(new RTCSessionDescription(data.sdp));
+    });
+
+    socket.on('ice-candidate', async (data) => {
+        if(peerConnections[data.sender]) {
+            await peerConnections[data.sender].addIceCandidate(new RTCIceCandidate(data.candidate));
+        }
+    });
+
+    // ==========================================
+    // أزرار التحكم بالصوت (المايك الخاص وكتم الآخرين)
+    // ==========================================
+    let micEnabled = true;
+    function toggleMic() {
+        micEnabled = !micEnabled;
+        localStream.getAudioTracks()[0].enabled = micEnabled;
+        document.getElementById('micBtn').innerText = micEnabled ? '🎤 المايك: شغال' : '🔇 المايك: مكتوم';
+    }
+
+    function toggleMutePlayer(playerId) {
+        const audioEl = document.getElementById(`audio-${playerId}`);
+        const btn = document.getElementById(`mute-${playerId}`);
+        if(audioEl) {
+            audioEl.muted = !audioEl.muted;
+            if(audioEl.muted) {
+                btn.innerText = '🔇 فك الكتم';
+                btn.classList.add('muted');
+            } else {
+                btn.innerText = '🔊 كتم';
+                btn.classList.remove('muted');
+            }
+        }
+    }
+
+    socket.on('playerLeft', (id) => {
+        if(peerConnections[id]) { peerConnections[id].close(); delete peerConnections[id]; }
+        let audioEl = document.getElementById(`audio-${id}`);
+        if(audioEl) audioEl.remove();
+    });
+</script>
+
+</body>
+</html>
